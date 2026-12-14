@@ -4,6 +4,7 @@
     import com.ticketbooking.ticket_booking.dto.MovieResponse;
     import com.ticketbooking.ticket_booking.service.MovieService;
     import jakarta.validation.Valid;
+    import org.springframework.http.HttpStatus;
     import org.springframework.web.bind.annotation.*;
 
     import java.util.List;
@@ -17,6 +18,7 @@
             this.movieService = movieService;
         }
         @PostMapping
+        @ResponseStatus(HttpStatus.CREATED)
         public MovieResponse createMovie(@Valid @RequestBody CreateMovieRequest request){
             return movieService.createMovie(request);
         }

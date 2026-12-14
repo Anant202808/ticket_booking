@@ -1,0 +1,110 @@
+package com.ticketbooking.ticket_booking.service;
+
+import com.ticketbooking.ticket_booking.dto.CreateShowRequest;
+import com.ticketbooking.ticket_booking.dto.ShowResponse;
+import com.ticketbooking.ticket_booking.dto.ShowSeatResponse;
+import com.ticketbooking.ticket_booking.entity.Movie;
+import com.ticketbooking.ticket_booking.entity.Seat;
+import com.ticketbooking.ticket_booking.entity.Show;
+import com.ticketbooking.ticket_booking.entity.ShowSeat;
+import com.ticketbooking.ticket_booking.exception.ResourceNotFoundException;
+import com.ticketbooking.ticket_booking.repository.MovieRepository;
+import com.ticketbooking.ticket_booking.repository.SeatRepository;
+import com.ticketbooking.ticket_booking.repository.ShowRepository;
+
+import com.ticketbooking.ticket_booking.repository.ShowSeatRepository;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class ShowService {
+    private final ShowRepository showRepository;
+    private final MovieRepository movieRepository;
+    private final SeatRepository seatRepository;
+    private final ShowSeatRepository showSeatRepository;
+    public ShowService(ShowRepository showRepository, MovieRepository movieRepository,SeatRepository seatRepository,ShowSeatRepository showSeatRepository){
+        this.showRepository = showRepository;
+        this.movieRepository = movieRepository;
+        this.seatRepository = seatRepository;
+        this.showSeatRepository = showSeatRepository;
+
+    }
+
+    @Transactional
+    public ShowResponse createShow(CreateShowRequest createShowRequest){
+        Movie movie = movieRepository.findById(createShowRequest.getMovieId()).orElseThrow(()->new ResourceNotFoundException("Movie not found"));
+        Show show = new Show(
+                createShowRequest.getShowTime(),
+                createShowRequest.getScreenName(),
+                createShowRequest.getTicketPrice(),
+                movie
+        );
+        Show savedShow = showRepository.save(show);
+        List<Seat> seats = seatRepository.findByScreenName(savedShow.getScreenName());
+        if (seats.isEmpty()) {
+            throw new ResourceNotFoundException("No seats found for this screen");
+        }
+        List<ShowSeat> showSeats = new ArrayList<>();
+        for(Seat seat : seats){
+            ShowSeat showSeat = new ShowSeat(
+                    seat,
+                    savedShow,
+                    "AVAILABLE",
+                    null,
+                    null
+            );
+            showSeats.add(showSeat);
+        }
+
+        showSeatRepository.saveAll(showSeats);
+         Long movieId = savedShow.getMovie().getId();
+         String movieName = savedShow.getMovie().getTitle();
+        return new ShowResponse(
+                savedShow.getId(),
+                savedShow.getShowTime(),
+                savedShow.getScreenName(),
+                savedShow.getTicketPrice(),
+                movieId,
+                movieName
+        );
+
+    }
+    public List<ShowResponse> getAllShows(){
+        List<Show> shows = showRepository.findAll();
+        return shows.stream().map(show -> new ShowResponse(
+                show.getId(),
+                show.getShowTime(),
+                show.getScreenName(),
+                show.getTicketPrice(),
+                show.getMovie().getId(),
+                show.getMovie().getTitle()
+        )).toList();
+
+    }
+    public ShowResponse getShowsById(Long id){
+        Show show = showRepository.findById(id).orElseThrow(()->new ResourceNotFoundException("Show not found"));
+        return new ShowResponse(
+                show.getId(),
+                show.getShowTime(),
+                show.getScreenName(),
+                show.getTicketPrice(),
+                show.getMovie().getId(),
+                show.getMovie().getTitle()
+        );
+
+    }
+    public List<ShowSeatResponse>  getSeatsByShowId(Long showId){
+        List<ShowSeat> showSeats = showSeatRepository.findByShowId(showId);
+        return showSeats.stream().map(
+                showSeat -> new ShowSeatResponse(
+                        showSeat.getSeat().getId(),
+                        showSeat.getSeat().getSeatNumber(),
+                        showSeat.getSeat().getSeatType(),
+                        showSeat.getStatus()
+                )
+        ).toList();
+    }
+}

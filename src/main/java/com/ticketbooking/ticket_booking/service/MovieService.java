@@ -6,7 +6,6 @@ import com.ticketbooking.ticket_booking.entity.Movie;
 import com.ticketbooking.ticket_booking.repository.MovieRepository;
 import com.ticketbooking.ticket_booking.dto.MovieResponse;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 
 @Service
