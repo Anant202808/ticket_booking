@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "bookings")
@@ -14,15 +15,15 @@ public class Booking {
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
-    @ManyToOne
+    @OneToMany
     @JoinColumn(name = "show_seat_id")
-    private ShowSeat showSeat;
+    private List<ShowSeat> showSeat;
     private LocalDateTime bookingTime;
     private BigDecimal totalAmount;
     private String status;
 
     public Booking(){}
-    public Booking(User user,ShowSeat showSeat,LocalDateTime bookingTime,BigDecimal totalAmount,String status){
+    public Booking(User user,List<ShowSeat> showSeat,LocalDateTime bookingTime,BigDecimal totalAmount,String status){
         this.user = user;
         this.showSeat = showSeat;
         this.bookingTime = bookingTime;
@@ -42,11 +43,11 @@ public class Booking {
         this.user = user;
     }
 
-    public ShowSeat getShowSeat() {
+    public List<ShowSeat> getShowSeat() {
         return showSeat;
     }
 
-    public void setShowSeat(ShowSeat showSeat) {
+    public void setShowSeat(List<ShowSeat> showSeat) {
         this.showSeat = showSeat;
     }
 

@@ -1,8 +1,6 @@
 package com.ticketbooking.ticket_booking.service;
 
-import com.ticketbooking.ticket_booking.dto.CreateShowRequest;
-import com.ticketbooking.ticket_booking.dto.ShowResponse;
-import com.ticketbooking.ticket_booking.dto.ShowSeatResponse;
+import com.ticketbooking.ticket_booking.dto.*;
 import com.ticketbooking.ticket_booking.entity.Movie;
 import com.ticketbooking.ticket_booking.entity.Seat;
 import com.ticketbooking.ticket_booking.entity.Show;
@@ -16,6 +14,7 @@ import com.ticketbooking.ticket_booking.repository.ShowSeatRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -97,7 +96,9 @@ public class ShowService {
 
     }
     public List<ShowSeatResponse>  getSeatsByShowId(Long showId){
+        showRepository.findById(showId).orElseThrow(()->new ResourceNotFoundException("Show not found"));
         List<ShowSeat> showSeats = showSeatRepository.findByShowId(showId);
+
         return showSeats.stream().map(
                 showSeat -> new ShowSeatResponse(
                         showSeat.getSeat().getId(),
@@ -107,4 +108,60 @@ public class ShowService {
                 )
         ).toList();
     }
+    @Transactional
+    public void holdSeats(Long showId, HoldSeatsRequest request)  {
+       Show show =  showRepository.findById(showId).orElseThrow(()->new ResourceNotFoundException("Show not found"));
+        List<ShowSeat> showSeats = showSeatRepository.findByShowIdAndSeatIdIn(
+                showId,
+                request.getSeatIds()
+        );
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime heldUntil = now.plusMinutes(5);
+        if(showSeats.size()!=request.getSeatIds().size()){
+            throw new ResourceNotFoundException("One or more seats not found for this show");
+        }
+        for (ShowSeat showSeat : showSeats){
+            if("BOOKED".equals(showSeat.getStatus())){
+                throw new IllegalStateException("Seat is already booked");
+            }
+            if("HELD".equals(showSeat.getStatus())&&
+                      showSeat.getHeldUntil()!=null&&
+                      showSeat.getHeldUntil().isAfter(now)){
+                throw new IllegalStateException("Seat is already held");
+            }
+        }
+        for (ShowSeat showSeat : showSeats){
+            showSeat.setStatus("HELD");
+            showSeat.setHeldBy(request.getUserId());
+            showSeat.setHeldUntil(heldUntil);
+        }
+        showSeatRepository.saveAll(showSeats);
+
+
+
+    }
+    @Transactional
+    public void releaseSeats(Long showId, ReleaseSeatsRequest request){
+        showRepository.findById(showId).orElseThrow(()->new ResourceNotFoundException("Show not found"));
+        List<ShowSeat> showSeats = showSeatRepository.findByShowIdAndSeatIdIn(showId,request.getSeatIds());
+        if(showSeats.size()!=request.getSeatIds().size()){
+            throw new ResourceNotFoundException("One or more seats not found for this show");
+        }
+        for(ShowSeat showSeat : showSeats){
+            if(!"HELD".equals(showSeat.getStatus())){
+                throw new IllegalStateException("Seat is not currently held");
+            }
+            if (!request.getUserId().equals(showSeat.getHeldBy())){
+                throw new IllegalStateException("You cannot release another user's seat");
+            }
+
+        }
+        for(ShowSeat showSeat : showSeats){
+            showSeat.setStatus("AVAILABLE");
+            showSeat.setHeldBy(null);
+            showSeat.setHeldUntil(null);
+        }
+
+    }
+
 }
