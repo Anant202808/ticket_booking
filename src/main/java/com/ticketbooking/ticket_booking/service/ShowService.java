@@ -124,10 +124,20 @@ public class ShowService {
             if("BOOKED".equals(showSeat.getStatus())){
                 throw new IllegalStateException("Seat is already booked");
             }
-            if("HELD".equals(showSeat.getStatus())&&
-                      showSeat.getHeldUntil()!=null&&
-                      showSeat.getHeldUntil().isAfter(now)){
-                throw new IllegalStateException("Seat is already held");
+            if ("PENDING".equals(showSeat.getStatus())) {
+                throw new IllegalStateException("Seat has a pending payment");
+            }
+            if ("HELD".equals(showSeat.getStatus())) {
+
+                if (showSeat.getHeldUntil() != null &&
+                        showSeat.getHeldUntil().isAfter(now)) {
+                    throw new IllegalStateException("Seat is already held");
+                }
+
+                // Previous hold has expired
+                showSeat.setStatus("AVAILABLE");
+                showSeat.setHeldBy(null);
+                showSeat.setHeldUntil(null);
             }
         }
         for (ShowSeat showSeat : showSeats){

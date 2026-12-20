@@ -15,17 +15,16 @@ public class Booking {
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
-    @OneToMany
-    @JoinColumn(name = "show_seat_id")
-    private List<ShowSeat> showSeat;
+    @OneToMany(mappedBy = "booking")
+    private List<BookingSeat> bookingSeats;
     private LocalDateTime bookingTime;
     private BigDecimal totalAmount;
     private String status;
 
     public Booking(){}
-    public Booking(User user,List<ShowSeat> showSeat,LocalDateTime bookingTime,BigDecimal totalAmount,String status){
+    public Booking(User user,List<BookingSeat> bookingSeats,LocalDateTime bookingTime,BigDecimal totalAmount,String status){
         this.user = user;
-        this.showSeat = showSeat;
+        this.bookingSeats = bookingSeats;
         this.bookingTime = bookingTime;
         this.totalAmount = totalAmount;
         this.status = status;
@@ -43,12 +42,12 @@ public class Booking {
         this.user = user;
     }
 
-    public List<ShowSeat> getShowSeat() {
-        return showSeat;
+    public List<BookingSeat> getBookingSeats() {
+        return bookingSeats;
     }
 
-    public void setShowSeat(List<ShowSeat> showSeat) {
-        this.showSeat = showSeat;
+    public void setBookingSeats(List<BookingSeat> bookingSeats) {
+        this.bookingSeats = bookingSeats;
     }
 
     public LocalDateTime getBookingTime() {
