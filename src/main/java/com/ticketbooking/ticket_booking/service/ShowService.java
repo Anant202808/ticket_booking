@@ -11,6 +11,7 @@ import com.ticketbooking.ticket_booking.repository.SeatRepository;
 import com.ticketbooking.ticket_booking.repository.ShowRepository;
 
 import com.ticketbooking.ticket_booking.repository.ShowSeatRepository;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -98,7 +99,12 @@ public class ShowService {
     public List<ShowSeatResponse>  getSeatsByShowId(Long showId){
         showRepository.findById(showId).orElseThrow(()->new ResourceNotFoundException("Show not found"));
         List<ShowSeat> showSeats = showSeatRepository.findByShowId(showId);
-
+        LocalDateTime now = LocalDateTime.now();
+        for (ShowSeat showSeat : showSeats){
+            if ("HELD".equals(showSeat.getStatus())&&showSeat.getHeldUntil()!=null&&!showSeat.getHeldUntil().isAfter(now)){
+                showSeat.setStatus("AVAILABLE");
+            }
+        }
         return showSeats.stream().map(
                 showSeat -> new ShowSeatResponse(
                         showSeat.getSeat().getId(),
@@ -170,6 +176,18 @@ public class ShowService {
             showSeat.setStatus("AVAILABLE");
             showSeat.setHeldBy(null);
             showSeat.setHeldUntil(null);
+        }
+
+    }
+    @Scheduled(fixedRate = 30000)
+    @Transactional
+    public void releaseExpiredHolds(){
+        LocalDateTime now  = LocalDateTime.now();
+        List<ShowSeat> expiredSeats = showSeatRepository.findByStatusAndHeldUntilLessThanEqual("HELD",now);
+        for (ShowSeat showSeat : expiredSeats){
+            showSeat.setStatus("AVAILABLE");
+            showSeat.setHeldUntil(null);
+            showSeat.setHeldBy(null);
         }
 
     }

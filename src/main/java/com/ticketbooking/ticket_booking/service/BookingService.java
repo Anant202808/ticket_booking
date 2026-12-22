@@ -16,7 +16,9 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class BookingService {
@@ -41,11 +43,19 @@ public class BookingService {
 
         User user = userRepository.findById(bookingRequest.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        List<Long> seatIds = bookingRequest.getSeatIds();
+        if (seatIds == null || seatIds.isEmpty()) {
+            throw new IllegalArgumentException("At least one seat must be selected");
+        }
+        Set<Long> uniqueSeatIds = new HashSet<>(seatIds);
+        if(seatIds.size()!=uniqueSeatIds.size()){
+            throw  new IllegalArgumentException("Duplicate seat IDs are not allowed");
+        }
 
         List<ShowSeat> showSeats = showSeatRepository.findByShowIdAndSeatIdIn(
-                bookingRequest.getShowId(), bookingRequest.getSeatIds());
+                bookingRequest.getShowId(), seatIds);
 
-        if (showSeats.size() != bookingRequest.getSeatIds().size()) {
+        if (showSeats.size() != seatIds.size()) {
             throw new ResourceNotFoundException("Some seats are invalid for this show");
         }
 
@@ -60,11 +70,14 @@ public class BookingService {
 
         BigDecimal totalAmount = showSeats.get(0).getShow()
                 .getTicketPrice().multiply(BigDecimal.valueOf(showSeats.size()));
+        LocalDateTime bookingTime = LocalDateTime.now();
+        LocalDateTime paymentDeadline = bookingTime.plusMinutes(5);
 
         Booking booking = new Booking(
                 user,
                 new ArrayList<>(),
-                LocalDateTime.now(),
+                bookingTime,
+                paymentDeadline,
                 totalAmount,
                 "PENDING"
         );
@@ -175,6 +188,17 @@ public class BookingService {
             throw new IllegalStateException(
                     "Payment can only be processed for pending bookings");
         }
+        if(!booking.getPaymentDeadline().isAfter(LocalDateTime.now())){
+            booking.setStatus("FAILED");
+            for(BookingSeat bookingSeat: booking.getBookingSeats()){
+                ShowSeat showSeat = bookingSeat.getShowSeat();
+                showSeat.setStatus("AVAILABLE");
+                showSeat.setHeldBy(null);
+                showSeat.setHeldUntil(null);
+
+            }
+            return;
+        }
 
         if (paymentRequest.getSuccess() == null) {
             throw new IllegalArgumentException("Payment result is required");
@@ -190,7 +214,7 @@ public class BookingService {
                 ShowSeat showSeat = bookingSeat.getShowSeat();
                 showSeat.setStatus("BOOKED");
             }
-
+            return;
         } else {
 
             booking.setStatus("FAILED");

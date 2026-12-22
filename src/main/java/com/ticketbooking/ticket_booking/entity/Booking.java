@@ -18,14 +18,16 @@ public class Booking {
     @OneToMany(mappedBy = "booking")
     private List<BookingSeat> bookingSeats;
     private LocalDateTime bookingTime;
+    private LocalDateTime paymentDeadline;
     private BigDecimal totalAmount;
     private String status;
 
     public Booking(){}
-    public Booking(User user,List<BookingSeat> bookingSeats,LocalDateTime bookingTime,BigDecimal totalAmount,String status){
+    public Booking(User user,List<BookingSeat> bookingSeats,LocalDateTime bookingTime,LocalDateTime paymentDeadline,BigDecimal totalAmount,String status){
         this.user = user;
         this.bookingSeats = bookingSeats;
         this.bookingTime = bookingTime;
+        this.paymentDeadline = paymentDeadline;
         this.totalAmount = totalAmount;
         this.status = status;
     }
@@ -64,6 +66,18 @@ public class Booking {
 
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public LocalDateTime getPaymentDeadline() {
+        return paymentDeadline;
+    }
+
+    public void setPaymentDeadline(LocalDateTime paymentDeadline) {
+        this.paymentDeadline = paymentDeadline;
     }
 
     public String getStatus() {
